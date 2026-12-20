@@ -1,0 +1,1357 @@
+// Annotations for EGREGIOUS by KEFRENS (X-mas 1991), unpacked at $10804.
+// See tools/disasm.py for the syntax.
+
+// ---------------------------------------------------------------- work memory
+equ StackTop        10800
+equ ScrollBuffer    5910a | scroller: 63 lines x 52 bytes (3 planes x 21 lines)
+equ BubbleSprites   59e72 | sprite DMA data of the four bubble layers
+equ RubberFramesA   5a600 38900 393ba | rubber cube: frames 0-4 of the 31 frame delay line
+equ RubberFramesB   60000 38900 393ba | frames 5-17
+equ PlasmaCopA      60000 39690 39ad6 | one pixel plasma: copper list A
+equ PlasmaCopB      64000 39690 39ad6 | copper list B
+equ PyrSpare        6bf08 36af8 37586 | start of the area cleared by the pyramids
+equ PyrExtents      6c000 36af8 37586 | bounding box of each polygon (xmax,xmin,ymax,ymin)
+equ PyrLines        6c800 36af8 37586 | clipped edges x1,y1,x2,y2 ('Bp' = end of polygon)
+equ PyrPoints       6d000 36af8 37586 | projected corners, 8 bytes each
+equ PyrFillList     6d800 36af8 37586 | prepared register values of the fill blits
+equ PyrLineList     6ec00 36af8 37586 | prepared register values of the line blits
+equ ObjDepths       6fc7e 3594a 36102 | credits: rotated z,x of each point
+equ ObjPoints       6fdae | projected points x,y of the current object
+equ ObjNormals      6fdce 38900 393ba | rubber cube: rotated face normals
+equ EdgeFlags       6fede | one byte per line: polygon left the screen on the right
+equ ChipScreen      70000 | general purpose screen memory
+equ GreetLine2      70028 36102 36436 | greetings: second line of the screen
+equ GreetLastLine   71f18 36102 36436 | last visible line
+equ GreetNewLine    71f40 36102 36436 | hidden line where new text is printed
+equ GreetScreenEnd  72148 36102 36436
+equ GreetCopper     73000 36102 36436 | generated copper list
+equ GreetOffsets    74000 36102 36436 | text converted to glyph offsets
+equ StarScreenEnd   75ac0 36436 36af8
+equ StarData        76000 36436 36af8 | 6 words of angles/speeds, then the star coordinates
+equ PlasmaRamp      76500 37bf8 3802c | 256 colours with an intensity in the red nibble
+equ PlasmaRampUsed  76610 37bf8 3802c | the only part that is ever non black
+equ VScrollScreenB  70c60 3802c 38448 | second half of the double buffer
+equ RgbPlasmaCopA   70000 37bf8 3802c | RGB plasma: copper list A
+equ RgbPlasmaCopB   78000 37bf8 3802c | copper list B
+equ EndTextScreen   77878 38448 387ba | end part: text bitplane
+equ RibbonCopper    78000 393ba 39696 | ribbons: generated copper list
+equ ColourTable     78000 39690 39ad6 | plasma: 180 colours, repeated, then 15 darker copies
+equ ColourShades    78168 39690 39ad6
+equ CubeScreenEnd   78820 37586 37bf8
+equ PyrBobs         7d480 36af8 37586 | 80x65 pixel pyramid image, 4 planes
+equ PyrBobsEnd      7d994 36af8 37586
+equ PyrMask         7e3bc 36af8 37586 | cookie cut mask (all planes ORed)
+equ PyrClearEnd     7e8d0 36af8 37586
+equ RubberCopper    7fb80 38900 393ba | generated copper list
+equ CHIPEND         80000 | end of the 512 KB of chip memory
+
+noref 35174 36d1c
+// glyph tables are indexed with the raw character code: their base lies 32
+// entries before the first real one, inside the preceding data
+word 3a01c (CopTextPage-Image+ORIGIN)>>16
+word 3a020 (CopTextPage-Image+ORIGIN)&$ffff
+word 3c3f2 (CopBar-Image+ORIGIN)>>16
+word 3c3f6 (CopBar-Image+ORIGIN)&$ffff
+word 363ec (CopLower-Image+ORIGIN)>>16
+word 363f4 (CopLower-Image+ORIGIN)&$ffff
+word 37cda (CopLower-Image+ORIGIN)>>16
+word 37ce2 (CopLower-Image+ORIGIN)&$ffff
+word 38a98 (CopLower-Image+ORIGIN)>>16
+word 38aa0 (CopLower-Image+ORIGIN)&$ffff
+word 394d0 (CopLower-Image+ORIGIN)>>16
+word 394d8 (CopLower-Image+ORIGIN)&$ffff
+word 39830 (CopLower-Image+ORIGIN)>>16
+word 39838 (CopLower-Image+ORIGIN)&$ffff
+copgen 36366 363fe
+copgen 37c30 37d0e
+copgen 38a22 38b04
+copgen 3949e 394e2
+copgen 3978c 3990a
+expr 3aeee TextGlyphs-$40
+expr 3b8ae GreetGlyphs-$40
+expr 3dd28 EndGlyphs-$40
+expr 3c0a0 SampleStarts-4
+expr 6c7f8 PyrLines-8
+
+// structure of a music channel
+fields 35460 3594a a4 0=n_note 1=n_cmd 2=n_param 3=n_lastnote 4=n_start 8=n_length a=n_loopstart e=n_replen 10=n_period 12=n_finetune 13=n_volume 14=n_portadir 15=n_portaspeed 16=n_wantedperiod 18=n_vibcmd 19=n_vibpos 1a=n_transpose 1c=n_dmabit
+fields 35460 3594a a5 0=AUD_LC 4=AUD_LEN 6=AUD_PER 8=AUD_VOL
+
+entry 384b8
+
+// ==================================================================== MUSIC
+# "take-no-fab" by S.L.L, 33 positions, 23 patterns, 31 instruments.
+# ProTracker module whose pattern data was packed to 3 bytes per note by
+# Laxity's own tracker (see tools/lax2mod.py for the format).
+file 10804 src/music_data.s | the music module (146 KB)
+10804 MusicModule bin data/music/take-no-fab.lax
+
+// ==================================================================== MAIN
+# The demo owns the machine: no AmigaDOS call is ever made.  a6 points to the
+# custom chips ($dff000) in every routine.
+file 3445e src/main.s | startup, sequencer, interrupt, screens shared by all parts
+# Entry point.  Set up memory, hijack the vertical blank interrupt and
+# run all the parts one after the other.
+3445e Start code
+34468 # clear the scroller buffer
+3447a # mirror the x coordinate of every point of the vector font
+34492 ; keep address 0 clean
+34496 # remember DMACON / INTENA for the (never reached) clean exit
+344ba ; the only system vector that is patched
+344ca ; set MASTER+BITPLANE+COPPER+BLITTER+SPRITE
+344d0 ; set INTEN+VERTB
+344d6 ; "EGREGIOUS" title picture
+344da ; names of the authors, filled vectors
+344de ; bars, KEFRENS logo, main screen layout
+344e2 ; the VBL now runs the bottom scroller
+344ec ; "Welcome to this..."
+344f0 ; perspective scroller "EGREGIOUS"
+344f4 ; "Okay.. lets start"
+344f8 ; 300 dots in 2 bitplanes
+344fc ; "How about some color-effects!"
+34500 ; 4 bitplanes one-pixel plasma
+34504 ; "Demoes without filled vector.."
+34508 ; cube with vector objects on its faces
+3450c ; blitter filled sine ribbons
+34510 ; "But now it is time for.."
+34514 ; light sourced rubber cube
+34518 ; "And even more !!.."
+3451c ; transparent pyramid bobs
+34520 ; "I hope you remember.."
+34524 ; title picture on a sine wave
+34528 ; greetings in perspective
+3452c ; perspective scroller "LETS HAVE SOME MORE PLASMA"
+34530 ; blitter + copper RGB plasma
+34534 # wait three seconds, then close the main screen
+34548 ; switch the bottom scroller off
+34550 # squeeze the copper bars together
+345ca ; shrink the logo from below..
+345d6 ; ..and then from above
+345ea ; plotter end part, never returns
+345ee # Clean exit.  EndPart loops forever, so nothing below is ever executed;
+345ee # it would not work either: SavedStack is never written.
+345f4 ; wait until the blitter is idle
+34624 ; NOT initialised by Start!
+
+# Fade the 32 colour title picture in, show it for 7 seconds, fade it out.
+3462a ShowTitlePicture code
+3462a ; picked up by the copinit list of the system
+34632 ; strobe: start it right now
+34636 ; 31 colours
+34652 # fade in: 16 steps, one every three frames
+34672 ; 346 frames = 7 seconds
+34686 # fade out
+346b2 BarSpeed b 1 | current speed of the opening/closing animation
+346b3 BarToggle b 1 | halves the rate of the deceleration
+# Opening animation: a bar falls from the top and bounces, the logo is
+# uncovered by moving the top of the display window, the bar flashes.
+346b4 OpenMainScreen code
+346c0 ; wait until the raster has passed line 224
+346c8 # move the six WAITs of the bar down
+346cc ; reached line $76?
+346ec # decelerate in two steps
+34714 # flash, three frames per copper list
+34742 ; logo on: 5 bitplanes
+34752 # raise the display window line by line
+34762 ; change the vertical start in DIWSTRT
+34796 # second flash
+347c2 # let the lower bars slide into place
+347f2 ; scroller on: 3 bitplanes
+
+# Link the next list of the flash animation into the main copper list.
+347fc NextFlashList code
+34804 ; -1: end of the sequence
+34812 ; COP2LCH
+34818 ; COP2LCL
+
+# Print a page of text, letter by letter, dissolving every letter through
+# four masks; the bubbles rise behind it.  TextPtr keeps its position, so
+# each call shows the next page.
+34826 ShowTextPage code
+34842 # reset the printer
+34870 # reset the bubble colours
+3489a # one step of the printer per frame, after a pause of 60 frames
+348c4 # leave the finished page for 3 seconds
+348dc # wipe the page from both ends
+348f4 # fade the bubbles to black
+3492c # disable the sprites by clearing their pointers
+3494a VblankHook l | optional routine called by the interrupt
+3494e ScrollerOn b 1
+3494f BubblesOn b 1
+34950 Timer w | general purpose frame counter of the parts
+34952 FrameCount w | incremented by the interrupt, cleared by the parts
+34954 SavedStack l | user stack at startup (never set)
+34958 SavedLevel3 l
+3495c SavedDmacon w
+3495e SavedIntena w
+# Wait for the start of the next frame: first until the raster is below line
+# 255 (bit 8 of the vertical position set), then until it wraps to 0.
+34960 WaitVblank code
+# Level 3 interrupt: bubbles, hook, scroller and music, once per frame.
+3496e VblankIrq code
+34986 ; move the bubble sprites
+34996 ; only used by the end part
+349a0 ; bottom scroller
+349a4 ; its rippling reflection
+349a8 ; replay routine
+349ac ; acknowledge VERTB
+# Chain a part's copper list (d0) into the main list.  The main list ends
+# with a COPJMP2 to it, and it ends itself with a jump to CopLower.
+349b8 SetPartCopper code
+# Turn the 14 lines of each of the four dissolve masks into 4 interleaved
+# bitplanes by repeating every word four times, working backwards in place.
+349cc ExpandMasks code
+# Clear the text screen (falls through from ExpandMasks).
+349e6 ClearTextScreen code
+# Text printer, one step per frame.  Steps 0-3 blit the current character
+# through mask 0-3 (D = A AND B); the next call fetches a new character.
+349f8 PrintStep code
+349f8 ; next mask (14 lines x 4 planes x 2 bytes)
+34a12 ; mask for this step
+34a1e ; B = mask
+34a22 ; A = character
+34a28 ; D = screen
+34a34 ; D = A AND B
+34a50 .next code
+34a5e ; next character
+34a64 # $ff: new line
+34a68 ; 15 lines x 4 planes x 44 bytes
+34a84 # $fe: end of page, $00: end of all pages
+34ac0 ; never true, harmless
+34adc TextPageDone w
+34ade TextGlyphPtr l | graphics of the current character
+34ae2 TextDest l | its position on the screen
+34ae6 TextLineDest l | start of the current line
+34aea DissolveStep w | 0,$70,$e0,$150 = offset of the mask
+34aec TextPtr p | next character of the text pages
+34af0 WipeDone w
+34af2 InitWipe code
+34afa ; from the middle of the screen
+# Clear two lines (4 planes) per frame, starting from the middle and moving
+# to the top and the bottom.
+34b0a WipeStep code
+34b48 WipeUpOfs w
+34b4a WipeDownOfs w
+34b4c ColourPause w | frames until the next bubble colour fade
+34b4e ColourSteps w | remaining steps of the fade
+34b50 ColourToggle w | one step every second frame
+# Fade the bubble sprites from one palette to the next.  The colours of the
+# four layers sit in the main copper list.
+34b52 CycleBubbleColours code
+# Move FadeCount+1 colours of a copper list one step towards a palette.
+# Red, green and blue are each incremented or decremented by one, so any
+# palette reaches any other after at most 15 calls.
+34bda FadeStep code
+34be2 ; first value word
+34be8 ; wanted colour
+34bea ; current colour
+34bf2 # blue
+34c0c # green
+34c26 # red
+34c3a ; next MOVE of the copper list
+34c42 FadeCopper p | copper list with the colours
+34c46 FadeTarget p | palette to reach
+34c4a FadeCount w | number of colours - 1
+34c4c BlackPalette zero
+34c8c BubblePalIndex w
+34c8e BubblePalettes p | terminated by -1
+# Three colours for each of the four bubble sizes
+34cae BubbleBlue w 3
+34cc6 BubbleYellow w 3
+34cde BubbleRed w 3
+34cf6 BubbleGreen w 3
+34d0e BubbleGold w 3
+34d26 BubbleDeepBlue w 3
+34d3e BubbleGrey w 3
+
+// ==================================================================== BUBBLES
+# 77 bubbles with only four of the eight hardware sprites: each sprite DMA
+# list holds many small images one below the other.  Moving a bubble means
+# decrementing VSTART and VSTOP in its control words.  When the first image
+# of a list leaves the top, everything is shifted by one slot: the gap between
+# images is constant, so only the x positions have to be copied downwards.
+file 34d56 src/bubbles.s | rising bubbles made of reused sprites
+34d56 MoveBubbles code
+34d56 # layer 1: 9 large bubbles, 16 lines, 6 pixels per frame
+34d5e ; VSTART
+34d60 ; VSTOP
+34d64 ; the top one has left?
+34d6a ; yes: move all down by one slot (17 lines)
+34d6c ; and take over the x position of the next
+34dac ; new random x for the last one
+34db8 # layer 2: 12 bubbles, 11 lines, 4 pixels per frame
+34e18 # layer 3: 23 bubbles, 5 lines, 2 pixels per frame
+34e78 # layer 4: 33 bubbles, 3 lines, 1 pixel per frame
+# Pseudo random number generator: multiplies a seed by the raster position,
+# then scrambles it.
+34ed2 Random code
+34ed2 ; raster position
+34ef4 RandomSeed w
+34ef6 BubbleLayer1 zero | sprite list of each layer
+34efa BubbleLayer2 zero
+34efe BubbleLayer3 zero
+34f02 BubbleLayer4 zero
+# Build the four sprite lists and store their addresses in CopMain.
+34f06 InitBubbles code
+34f18 ; VSTART $80, VSTOP $90: 16 lines
+34f1e ; 9 images
+34f2e ; 11 lines
+34f44 ; 5 lines
+34f5a ; 3 lines
+34f62 # tiny bubbles: 33 images of 3 lines
+34f70 ; random HSTART
+34f8a # SPR0PT, SPR2PT, SPR4PT and SPR6PT
+34faa BuildLayer1 code
+34fc8 ; next slot 17 lines below
+34fd4 BuildLayer2 code
+34ffe BuildLayer3 code
+35030 BubbleImages bin data/gfx/bubbles.raw | sprite data: 16, 11, 5 and 3 lines
+sub 350bc copper/textpage.s | middle window: 4 bitplane text with bubbles
+350bc CopTextPage cop
+endsub 3515c
+
+// ==================================================================== SCROLLER
+file 3515c src/scroller.s | bottom scroller, runs in the interrupt
+# Shift the 3 bitplane scroll area left by 2 pixels with one ascending blit
+# that starts one word further and uses a shift of 14, then print a new
+# 32 pixel wide character every 16 frames.
+3515c BottomScroller code
+35184 ; A->D, shift right 14 = left 2
+3518c ; 21 lines x 3 planes
+35198 ; 34/2 = 16 pixels + 1
+351ac .newchar code
+351bc # end of the text: restart
+351dc ; 320x256 picture with 3 interleaved planes
+351ec ; 21 lines x 3 planes
+35206 ScrollTextPtr p
+# Water reflection: below the text the copper gives every line its own modulo.
+# +112 would show the next line; -200 goes one line back, so the text appears
+# upside down (mirror), and -356 goes two lines back (squeezed mirror).
+# Rotating these values through the list makes the reflection ripple.
+3520a RippleReflection code
+35210 ; move all the modulos one line up
+35244 RipplePtr p
+
+// ==================================================================== REPLAY
+file 35248 src/replay.s | music replay routine (3 byte per note format)
+# Compute the start of every sample and switch the audio filter off.
+35248 MusicInit code
+35248 ; module
+3524c ; patterns
+35250 ; position list
+35254 # highest pattern number -> start of the samples
+35266 ; 64 rows x 4 channels x 3 bytes
+3526c ; instrument headers
+35276 ; silence the first two bytes
+3528a ; song length
+35292 ; restart position
+352aa ; power LED off = filter off
+352b4 MusicStop code
+# Called once per frame.
+352de MusicPlay code
+352e6 # between two rows: run the effects only
+3531a .newrow code
+35330 ; pattern number
+35334 ; its offset
+35378 # start the samples of all the channels that got a new note
+35382 ; wait for the audio DMA to notice the stop
+35392 ; wait again before writing the loop pointers
+353a2 ; 4 notes of 3 bytes
+353b4 .nextpattern code
+353e0 .checkbreak code
+# Audio hardware latches its pointers when a sample starts, so the loop can be
+# set immediately afterwards.
+353ea SetLoops code
+35420 SampleOffsets w 8 | instrument number * 30
+
+# Unpack a note:  byte 0 = ssnnnnnn  byte 1 = sssscccc  byte 2 = parameter
+# (s instrument, n note number 1-36, c effect command).
+35460 PlayNote code
+35470 ; instrument number
+35480 ; none: keep the old one
+354a2 ; finetune and volume
+354a8 ; private use of the last bytes of the name
+354b0 ; loop start
+354d6 ; no note
+354ee # effects 3 and 5 slide to the note instead of playing it
+3551e ; stop the channel
+35528 ; AUDxLC
+3552c ; AUDxLEN
+35542 # effects executed with the note
+35574 SetPortamento code
+35584 ; period to reach
+355a0 .same code
+# Effect 3: tone portamento
+355a6 TonePorta code
+355b4 TonePortaGo code
+355de PutPeriod code
+355e4 ReplayRts code
+355e6 TonePortaUp code
+35606 VibratoTable b 16
+# Effect 4: vibrato
+35626 Vibrato code
+35644 VibratoGo code
+35684 VibSetDepth code
+35692 VibSetSpeed code
+356a0 ArpeggioTable b 16 | phase of the arpeggio for each tick
+# Effect 0: arpeggio.  (The period is added to the note index in front of the
+# table lookup, which cannot be right; the song does not use this effect.)
+356c0 Arpeggio code
+35704 .base code
+3570c ResetPeriod code
+# Effects executed between the rows
+35714 ChannelEffects code
+3576c SlideUp code
+3577a ; highest note
+3578e SlideDown code
+3579c ; lowest note
+357b0 VibratoVolSlide code
+357b6 PortaVolSlide code
+357ba VolumeSlide code
+357e2 .down code
+35800 StopAndEffects code
+35808 RowEffects code
+3583c ExtendedIfRetrig code
+3584c ExtendedCmd code
+35854 ; E9x: retrigger
+3585c ; EEx: pattern delay
+35864 # E0x: audio filter
+3587a .retrig code
+358e8 .delay code
+358fa PositionJump code
+35906 PatternBreak code
+35910 SetVolume code
+3592e SetSpeed code
+
+// ==================================================================== CREDITS
+file 3594a src/credits.s | the authors' names as filled vector objects
+# Laxity, Vention, R.W.O and S.L.L: flat objects that rotate and fly away,
+# drawn in a 352x290 one bitplane screen.  Blitter lines + one blitter fill.
+3594a ShowCredits code
+3594e ; blitter has priority over the CPU
+3595c # "LAXITY"
+3597e # no more than 25 frames per second
+35998 ; accelerate one of the rotations
+359b4 ; then spin on the two other axes..
+359e0 ; ..while flying away
+359ee # "VENTION"
+35a6e # "R.W.O"
+35aee # "S.L.L"
+35b40 ; a slip in the original: should be ObjSll+6
+sub 35b82 copper/credits.s | one bitplane, 352x290 pixels
+35b82 CopCredits cop
+35bb8 CredBplPtrL cop | low word of the bitplane pointer (double buffer)
+35bc0 CredColour cop | colour computed from the distance
+endsub 35bda
+# Clear both screens and convert the point numbers of the objects to offsets.
+35bda InitCredits code
+# Draw one frame.
+35c22 DrawCredit code
+35c26 # clear only the rectangle used by the previous picture of this buffer
+35c6a DrawObject code
+35c6a # this frame's box becomes the next one to clear
+35c82 ; sine, cosine = sine + $200
+35c9e ; xmin, ymin = 32767
+35ca8 ; centre x, centre y, distance
+35cae # rotate around three axes; every object is flat, z = 400
+35cca # swap + double = fast division by 32768
+35d16 # perspective: x * 16 / (z/16 + distance)
+35d2a # bounding box
+35d58 ; skip the $8000 marker
+35d5a ; texture = solid, A = single pixel
+35d78 # draw the outlines of all the polygons with XOR lines
+35d92 ; next edge
+35d96 # close the polygon
+35db0 # patch the right border for the fill
+35de2 # every EdgeFlags toggle means that a polygon edge left the screen
+35dec ; set the last pixel of the line
+35df8 # fill the bounding box with a single descending blit
+35e32 ; copy with exclusive fill, descending
+35e4e # add the rotation speeds
+35e74 # depth shading: compare two points of the object
+35ec8 ; patch the copper list
+35ed0 # swap the two screens
+35ee2 CreditRamp p | 34 colours from dark to bright
+35ee6 ClipOutLeft code
+35ef0 ClipOutRight code
+35efc ClipOutTop code
+35f06 ClipOutBottom code
+# Clip a line to the 352x290 screen, draw it.  Parts that are cut off at the
+# right border toggle EdgeFlags, because the fill needs an edge there.
+# d0,d1 - d2,d3 = end points, a5 = screen, a3 = EdgeFlags
+35f12 ClipDrawLine code
+3600a # draw: one pixel per line (SING) so that area fill works
+3600c ; horizontal lines are not needed
+36016 ; the last line is left out
+36024 # find the octant
+3604c ; A+C->D, XOR
+36062 ; SIGN bit
+3608e ClipLineDone code
+# y at x = d4:  d4 = y1 + (x - x1) * (y2 - y1) / (x2 - x1)
+36092 ClipX code
+# x at y = d4
+360aa ClipY code
+360c2 BoxXMin w | bounding box of the current picture
+360c4 BoxYMin w
+360c6 BoxXMax w
+360c8 BoxYMax w
+360ca OldBox zero | and of the previous one
+360d2 CreditScreenH w | address of the hidden screen
+360d4 CreditScreenL w
+360d6 ShadePoints sw 2 | the two points compared for the shading
+360e6 CreditNumber w | 0,4,8,12
+360e8 CreditObjects p
+360fc CreditX w
+360fe CreditY w
+36100 CreditZ w
+
+// ==================================================================== GREETINGS
+file 36102 src/greetings.s | "star wars" greetings list
+# One bitplane text that scrolls up.  Perspective is made in the picture
+# itself: every third line gets one pixel narrower per frame as it moves up,
+# and the copper spreads the lines vertically.
+36102 ShowGreetings code
+36130 ; 25 frames per second
+36150 ConvertText code
+36178 GreetPtr zero
+3617c GreetDelay w
+3617e GreetDone w
+# Print a new line of 20 characters every 15 steps.
+36180 PrintGreetLine code
+3618c .print code
+361ee WaitBlitter code
+361f8 ScrollGreetings code
+361f8 # move everything one line up
+# Squeeze every third line horizontally by a pixel (left half to the right,
+# right half to the left).  The masks protect the words that overlap.
+3622c SqueezeLines code
+36234 ; A->D, shift 1
+3626c SqueezeOne code
+3628a # left part: shift right
+362c8 # right part: descending blit = shift left
+362ea SqueezeBlits w 2 | BLTSIZE, modulo
+36312 SqueezeMasks w 10
+# Build the copper list: for each line a bitplane pointer into the text
+# (sine, so that lines get denser towards the top) and a darker green.
+36366 BuildGreetCopper code
+36384 ; y = sin(i) * 180 / 28000
+363ac # shadow = the text once more, one line before and darker
+363c4 ; previous line
+363e0 # end: jump to CopLower
+sub 363fe copper/greetings.s | setup, continues in GreetCopper
+363fe CopGreetings cop
+endsub 36436
+
+// ==================================================================== STARBOX
+file 36436 src/starbox.s | "STARBOX": dots moving on the faces of a cube
+# Every visible face shows moving stars in perspective.  Instead of 3D stars
+# only two sets of 26 dots exist and are mapped to the visible pairs of sides.
+36436 ShowStarbox code
+36446 # create StarData: angles, rotation speeds, random dots
+36454 ; speeds of the z and y,x rotation
+364b0 ; fade the dots in
+364cc # the main loop measures its own speed: wait a second frame only if needed
+364f2 # fly in, decelerating
+3650e ; speed 0: arrived
+36522 ; stay for 200 turns
+36550 # fly out, accelerating
+365a4 # fade out
+365c4 StarZFinal zero
+365c8 StarFadeRate w
+365ca StarZSpeed l
+sub 365ce copper/starbox.s | two bitplanes = two star depths
+365ce CopStarbox cop
+365dc StarBplL1 cop
+365e4 StarBplL2 cop
+365f2 StarColours cop
+endsub 36616
+36616 StarPalette w
+# One frame: clear, rotate, plot, swap.
+3661c DrawStarbox code
+3661c ; show the other screen
+36640 # clear the hidden screen
+36664 # sine and cosine of the three angles
+366aa ; start of the dots
+366b0 # move the first set by 32 units and the second by 20
+366c2 ; next dot
+366d8 # visible sides decide which dots are drawn: z = -512 and z = +512
+366ec # rotation
+# Project 7 corners of the cube and compute the orientation of its six sides
+# (z of the cross product of two edges).
+3670a CubeSides code
+# Rotate and project the point d0,d1,d2; store the result in (a2)+
+36860 StarCorner code
+# Plot the dots on the three sides with the coordinate d6 (+512 or -512).
+# The same 52 coordinate pairs are used as (x,y), (x,z) and (y,z).
+368c4 PlotSides code
+368ca ; side not visible
+36938 ; two interleaved bitplanes
+36942 ; bit number
+36944 ; plot
+36950 ; second set goes to plane 2
+36960 .side2 code
+369f6 .side3 code
+36a8a StarSinCos zero | 3 pairs cosine, sine
+36a96 StarDots zero | (also reused as a counter by other parts)
+36a9a StarScreenH w | hidden screen
+36a9c StarScreenL w
+36a9e StarX l | centre, 16.16 fixed point
+36aa2 StarY w
+36aa4 StarZ l | distance, 16.16 fixed point
+36aa8 StarCorners zero
+36ae0 StarSides zero
+
+// ==================================================================== PYRAMIDS
+# "Add.Coding (pyramid-bobs)... Vention": this part was written by another
+# coder and it shows (jmp label(pc), tables with ASCII markers 'En' 'Bp' 'Nu').
+# One pyramid is drawn per frame into an 80x65 buffer and then blitted ten
+# times as a bob, so ten filled transparent vector objects cost as much as one.
+file 36af8 src/pyramids.s | ten transparent pyramid bobs (by Vention)
+36af8 ShowPyramids code
+36b36 # clear the bob area, fill the lists with 'En' markers
+36b5a # phase 1: ten bobs fixed to the points of a rotating object
+36b76 ; rotation of the pyramid
+36b8e ; rotation of the object
+36bd4 # phase 2: the bobs fly on independent sine paths
+36bde .paths code
+# New positions from BobPath; each bob has its own speed.
+36c48 MoveBobs code
+36c7a ; x
+36c80 ; y
+36c92 ; wrap around
+36cae ClearPyrScreen code
+# Make the mask and draw the ten bobs with cookie cut blits, the two halves of
+# the bitplanes alternating: five magenta and five white pyramids that mix.
+36cd2 DrawBobs code
+36cee # mask = plane 0 OR plane 1
+36d32 NextBob code
+36d5e ; x & 15 = blitter shift
+36d6c ; merge with BLTCON0
+36d78 NextBobPlanes code
+36da4 SmcBobBltcon code | patched: D = AB OR (NOT A)C, shift x
+36dac ; 64 lines x 5 words
+36dc8 PyrFillPtr p | double buffer of the bob image
+36dcc PyrFillPtr2 p
+36dd0 PyrScreenPtr p | double buffer of the screen
+36dd4 PyrScreenPtr2 p
+36dd8 PyrBoxPtr p | bounding boxes of both bob images
+36ddc PyrBoxPtr2 p
+36de0 SwapPyrBuffers code
+36e5c PyrFillDest p
+36e60 PyrFillDest2 p
+# Hidden face removal and clipping.  Fills PyrLines, PyrExtents and PyrFillList
+36e64 ClipPolygons code
+36e82 .plane code
+36e94 .face code
+36e9a ; three points of the face
+36ebe # visible?
+36ed2 .edge code
+36eea # sort by y, then by x
+36ef8 # clip against x = 64
+36f3a # two lines on the clipping border close the polygon
+36f6a # clip against x = 0
+36fae # clip against y = 0 and y = 64
+37004 # extents
+37038 ; store the clipped line
+37046 .nextface code
+37048 ; 'En' marker
+37066 # the area to fill is the union of this frame's and the last frame's box
+3709e # precompute BLTxPT, modulo and BLTSIZE of the fill blit
+370e0 ; last plane?
+37108 .sortlines code
+3710c ; 'Bp' + end
+37118 # An edge shared by two visible faces would be drawn twice and cancel itself:
+37118 # mark both copies with 'Nu' so that neither is drawn.
+3714c # erase the lines of the last frame by drawing them again (XOR)
+3719e .makelines code
+3719e # convert the edges to register values and draw them
+371c4 .nextline code
+371d6 .line code
+3721c ; octant
+372a6 # Fill all the planes of the bob, using the prepared values.
+372a6 FillPolygons code
+372e0 ; wrong loop target in the original: harmless
+# Rotation with SELF MODIFYING CODE: the sine values are written into the
+# immediate operands of twelve MULS instructions.
+3734c RotatePyramid code
+373cc NextPyrPoint code
+373de SmcPyrRotZ code
+373fe SmcPyrRotX code
+3741c SmcPyrRotY code
+3744a # perspective
+37468 RotateObject code
+374ee NextObjPoint code
+374fa SmcObjRotZ code
+3751a SmcObjRotX code
+37538 SmcObjRotY code
+37564 # perspective, result goes straight to BobX and BobY
+
+// ==================================================================== CUBE
+# A vector object INSIDE a vector object: two faces of the cube show another
+# rotating object (a small cube on one, a pyramid on the opposite one).  Its
+# points are rotated and projected to two dimensions, and the result is used as
+# a set of points lying on the face, which is then rotated with the big cube.
+# All of it in one frame (50 frames per second).
+file 37586 src/cube.s | filled cube with vector objects on its faces
+37586 ShowCube code
+37596 # point numbers -> offsets
+375ce # fly in along a parabola
+375f8 ; show it for 10 seconds
+37618 # fly out
+37654 CubeSpeed l
+sub 37658 copper/cube.s | three interleaved bitplanes
+37658 CopCube cop
+3766e CubeBplL cop
+37698 CubeColours cop | colours of the object on the face
+endsub 376bc
+# One frame: swap, clear, rotate, project, draw, fill.
+376bc DrawCube code
+376de # bounding box empty?
+376fa # clear the box of the previous picture (3 planes at once)
+37734 .project code
+37742 # sine and cosine of the angles
+3779c # first set of points: the cube itself
+377ea # second set: the small cube.  Rotate and project it..
+37806 ; ..put the 2D result on the face z = -400..
+3780a ; ..and rotate it again with the big cube
+37830 # third set: the pyramid, same method on the opposite face
+3784c ; z = +400
+37876 # draw
+37890 .face code
+37890 # faces of the inner objects are only drawn if their side of the cube is visible
+378b6 # hidden face removal
+378f6 ; bitplanes to draw in = colour
+37900 .edge code
+3792e .skipface code
+37936 .nextface code
+3794a # fill the bounding box
+379c2 ; exclusive fill, descending, 3 planes at once
+379de .rotate code
+379f8 # colours 1-3 depend on which of the two objects is visible
+37a30 FaceFlags zero
+# Rotate d0,d1,d2 around three axes; a0,a1,a5 point to the sine pairs
+37a36 Rotate code
+37a80 CubeOutTop code
+37a8a CubeOutBottom code
+# Clip vertically and draw the line in the planes given by PlaneMask.
+37a96 CubeLine code
+37bc6 CubeLineDone code
+37bca PlaneMask w | bit n = draw in bitplane n
+37bcc CubeScreenH w
+37bce CubeScreenL w
+37bd0 CubeSinCos zero
+37bd4 CubeSinCos2 zero
+37bd8 CubeSinCos3 zero
+37bdc CubeX w
+37bde CubeY l | 16.16 fixed point
+37be2 CubeZInner w | distance of the small objects (they are nearer)
+37be4 CubeZ l | 16.16 fixed point
+sub 37be8 copper/blank.s | empty middle window, shown while a part prepares itself
+37be8 CopBlank cop
+endsub 37bf8
+
+// ==================================================================== RGB PLASMA
+# The final plasma: 47 x 130 blocks in 4096 colours.  One copper MOVE takes 8
+# pixels.  The bitplane holds the fixed pattern $ff00, so that COLOR00 and
+# COLOR01 are displayed alternately, 8 pixels each: while one is visible the
+# copper loads the other.  The BLITTER writes the colours directly into the
+# copper list: D = A OR B OR C, where A, B and C are three positions in the
+# same red ramp, shifted by 8, 4 and 0 bits = blue, green and red.
+file 37bf8 src/rgbplasma.s | blitter/copper RGB plasma
+37bf8 ShowRgbPlasma code
+37c14 ; five sets of parameters
+37c30 InitRgbPlasma code
+37c30 ; address of the $ff00 pattern
+37c58 # generate 130 lines of copper code
+37c82 ; WAIT, patched every frame
+37c74 ; serves as "one line down" for the WAIT and as "BPLCON0 = 0"
+37c9e # the rest of the list
+37cf6 ; make a copy for double buffering
+37cfc # black ramp
+# Show one set of parameters: fade in, run, fade out.
+37d0e RunPlasmaSet code
+37d20 # the parameters are poked into the instructions of DrawRgbPlasma
+37db2 ; left mouse button: next one
+37dfe ; fade out
+# Darken the colour ramp by one step.
+37e0c FadeRampOut code
+# Brighten it: a triangle 0..15..0, every intensity 8 times.
+37e44 FadeRampIn code
+# Draw one frame.
+37e8c DrawRgbPlasma code
+37e8c # swap the copper lists
+37eaa # horizontal sine distortion: change the position of the WAIT (4 pixel steps)
+37eaa # and BPLCON1 (1 pixel steps) of each line
+37ebe SmcPlaWave1 code
+37ec2 SmcPlaWave2 code
+37ec6 ; 196 bytes per line
+37edc .line code
+37ee4 ; horizontal position of the WAIT
+37eee ; scroll value
+37f00 # fill 47 columns of 130 colours
+37f08 ; BLTCON0/1: A>>8, B>>4, D = A OR B OR C
+37f4a .columns code
+37f62 PlasmaColumn code
+37f62 ; low words are enough, the ramp
+37f64 ; does not cross a 64 KB boundary
+37f68 ; blue = sin + sin, and so on
+37f88 ; blue
+37f8c ; green
+37f98 ; 130 lines x 1 word
+37fa0 SmcPla1 code
+37fa4 SmcPla2 code
+37fa8 SmcPla3 code
+37fac SmcPla4 code
+37fb0 SmcPla5 code
+37fb4 SmcPla6 code
+37fc8 # move the six sine phases
+37fc8 SmcPla7 code
+37fd0 SmcPla8 code
+37fd8 SmcPla9 code
+37fe0 SmcPla10 code
+37fe8 SmcPla11 code
+37ff0 SmcPla12 code
+38010 SmcPla13 code
+38018 SmcPla14 code
+
+// ==================================================================== VECTOR SCROLLER
+# A scroller made of filled vector letters lying on a plane.  The same screen
+# is shown in four bitplanes, each one 3 lines lower: instant depth.
+file 3802c src/vectorscroll.s | perspective vector scroller
+3802c ShowVectorScroll code
+38094 .loop code
+380b2 VScreenH w
+380b4 VScreenL w
+380b6 VCamera sw 2 | distance, height
+380ba DrawVectorScroll code
+380ba # swap the buffers
+380ec # clear
+38128 ; points of the five visible letters
+38144 ; letters
+3814c .letter code
+3814c # empty letter?
+38154 ; (tests d1 instead of d2)
+38164 ; world x = letter x + scroll position
+38172 ; perspective
+38190 .point code
+381c8 # close the polygon
+381d8 .nextletter code
+381d8 ; letters are 140 units wide
+381e6 ; scroll
+381f8 # a letter has left: shift the list and fetch the next character
+38230 .fetch code
+38238 ; $ff = end
+38268 ; 14 & 7 = 6: blitter busy again
+38276 # fill the right border where lines were clipped
+382a2 # area fill, 59 lines
+382c6 VScrollDone w
+382c8 VLetterCount w
+382ca VScrollPtr p
+382ce VScrollText txt
+# Clip horizontally and draw a line.
+38300 VScrollLine code
+3841a ; XOR the first pixel: avoids fill errors at corners
+38430 .done code
+38432 VScrollX w
+38434 VFirstPoint zero
+38438 VLastPoint zero
+
+// ==================================================================== END PART
+file 3843c src/endpart.s | the plotter: chaos game fractal and text
+3843c CopBlack cop
+38448 EndPart code
+38454 ; black screen
+3845c # clear the bitplanes
+38482 ; new main copper list, replaces everything
+38492 ; text is handled by the interrupt
+3849c ; plot for ever
+384a4 ; time for a new page?
+384b8 - code
+384ba EndTextHook code
+384ce ChaosX sw 3 | x of the three corners, then their y
+384d6 ChaosY1 sw 3
+384da ChaosScreens p | triple buffer
+# The CHAOS GAME: start anywhere, then for ever pick one of three corners
+# at random, go half way towards it, plot.  The dots form a Sierpinski
+# triangle.  Two corners move with increasing speed, the triangle unfolds.
+384e6 DrawChaos code
+384ec # three screens: one is displayed (twice, the copy is moved by one line and
+384ec # one pixel), one is drawn and one is cleared
+3853a ; 3500 iterations
+38548 SmcChaosY code | patched: increment grows by 1 every frame
+3854e SmcChaosX code | patched: same
+38568 # limit reached: start again
+38588 ; start position
+38590 ; random seed
+3859c ; raster position = source of randomness
+385a0 .next code
+385a0 ; random number
+385aa ; corner 0, 2 or 4
+385b6 ; half way to the corner
+385c8 ; the first points are not on the figure yet
+385de ; plot
+385f4 EndPageDone w
+# Fade the text in, wait, fade it out.  Runs in the interrupt.
+385f6 EndTextFade code
+38626 .wait code
+38660 .done code
+38668 EndTextPos l | position of the last page, to erase it
+3866c EndTextLines w
+# Print the next page at a random height: every line is centred; lines with an
+# odd number of characters are shifted by 4 pixels with the blitter.
+3866e PrintEndPage code
+38686 ; first byte: number of lines
+3869e ; random y position
+386ea .line code
+386ee ; measure the line
+386f6 ; length/2, odd?
+38708 .char code
+38708 ; $ff = end of line, $fe = end of page
+3871c # shift this line right by 4 pixels
+38742 .special code
+38776 .fadein code
+38780 .restart code
+38788 .print code
+3879c ; 80 bytes per line in the font
+387b4 EndRandom w
+387b6 EndTextTime w
+387b8 ChaosCount w
+
+// ==================================================================== PICTURE
+file 387ba src/wavepicture.s | the title picture on a sine wave
+# Every pixel of the 224x234 picture is moved by the CPU.
+387ba ShowWavePicture code
+387d4 # second time: double the frequency of the wave
+387f6 ; draw again
+38810 DrawWavePicture code
+38840 # fade in
+38858 ; picture, 28 bytes x 5 planes per line
+3885e ; one wave value for each column
+3886e ; distance of the first line
+38872 .line code
+3887c .pixel code
+3887c ; height of the wave
+3887e # colour 0 is skipped
+3889a # perspective projection of the pixel
+388b0 ; 5 x 40 bytes per line
+388c2 # write all five planes, so nearer pixels hide the others
+38914 .next code
+3892a # fade out
+
+// ==================================================================== RUBBER CUBE
+# The cube is drawn normally, but 31 frames are kept in memory and the copper
+# shows each band of 4 lines from another, older frame.  A rotating cube thus
+# bends like rubber.  The faces are light sourced and their colours are
+# delayed in the copper list in exactly the same way.
+file 3896e src/rubber.s | light sourced rubber cube
+3896e ShowRubberCube code
+389a4 ; 10 seconds
+389c0 # move away, accelerating
+389ec RubberExitSpeed w
+sub 389ee copper/rubber.s | setup, continues in RubberCopper
+389ee CopRubber cop
+endsub 38a22
+# Build the copper list: 31 bands of 4 lines, each with its own two bitplane
+# pointers and three colours.
+38a22 InitRubber code
+38a6a # line 256: the vertical counter of the copper wraps
+38aa8 # addresses of the 31 frame buffers
+38ae2 # point numbers -> offsets
+38b04 RubberIndex w
+38b06 RubberBuffers zero
+38b82 DrawRubberCube code
+38b82 # clear the oldest buffer
+38bb0 ; angles
+38bda # rotate with a matrix: 9 multiplications per point
+38c20 # perspective
+38c30 # centre, bounding box
+38c68 # rotate the normals too
+38cbc # draw the visible faces
+38cf0 .face code
+38d20 ; colour = count of visible faces (1, 2 or 3)
+38d64 .hidden code
+38d6a .nextface code
+38d7e # fill
+38de8 .rotate code
+38e14 # push the new frame into the copper list, moving all the others one band up
+38e1c ; first BPL1PTH value
+38e28 ; from the next band
+38e50 ; next line band of the same frame
+38e7e ; end of the wrapped WAIT
+38e9e FaceVisPtr l
+38ea2 FaceVisible zero
+# Draw a line in plane 1, plane 2 or both, depending on PlaneMask.
+38ea8 RubberLine code
+38f30 ; XOR the first pixel
+# Matrix of the three rotations, from the angles d0,d1,d2
+38f70 MakeMatrix code
+38f7a ; cosine, sine of each angle
+39096 MatrixSinCos zero
+390a2 Matrix zero | 3 x 3, fractions of 32768
+# Light: colour of a face = cosine of the angle between its normal and the
+# vector to the lamp.  Each face has a ramp of 34 colours.
+390b4 LightFaces code
+390b4 ; colours of the last band
+390d0 .face code
+390d0 # vector from the face to the light
+390e2 ; make it 4096 units long
+390fa # scalar product
+3911e .next code
+39128 FaceRamps w 17 | index -17..16 around the centre of each ramp
+3914a FaceRampMid w 17
+# Scale the vector d0,d1,d2 to the length 4096.  The square root is found with
+# a first guess from the highest bit and two Newton iterations.
+392c0 Normalise code
+392d6 ; find the highest bit
+392e2 ; first iteration
+392ea ; second iteration
+39308 LightOriginX w
+3930a LightOriginY w
+3930c LightPos sw 3
+39312 RubberCentre w
+39316 RubberZ w
+# Angles, rotation speeds
+39318 RubberObject sw 3
+# Corners
+39324 - sw 3
+39354 - w | end of the corners
+# Centres of the faces = their normals
+39356 - sw 3
+3937a - w | end of the normals
+# Faces: number of corners, corner numbers
+3937c - poly
+
+// ==================================================================== RIBBONS
+# Eight sine curves, one dot per line each, are XORed into a bitplane; the
+# blitter fills between them.  The inclusive fill also copies the outlines.
+file 393ba src/ribbons.s | filled sine ribbons
+393ba ShowRibbons code
+393e4 ; two seconds of darkness
+393f0 ; fade the outline colours in
+3943a ; fewer and fewer lines are drawn: wipe out
+sub 3944a copper/ribbons.s | two bitplanes: outline and filled picture
+3944a CopRibbons cop
+39462 RibbonColours cop
+39474 RibbonBplL1 cop
+3947c RibbonBplL2 cop
+endsub 39496
+39496 RibbonScreenH w
+39498 RibbonScreenL w
+3949a RibbonPalette w
+3949e InitRibbons code
+394b4 ; COLOR03 for each line
+394e2 DrawRibbons code
+394fa # clear the hidden screen
+39524 ; sine table
+39530 SmcRibbonLines code | patched: number of lines - 1
+3954c .line code
+3954c # dot 1: sum of two sines
+3955a ; XOR the dot
+395de ; advance on the sines
+395f2 # new phases
+3960a # fill the first plane into the second
+39612 ; source = destination - 1 line
+3961e ; inclusive fill, descending
+3962c # scroll the colours up by one line
+39644 # fetch the colour of the new lines
+3968a - w
+3968c RibbonStop w
+3968e RibbonPhases zero
+
+// ==================================================================== ONE PIXEL PLASMA
+# "4 BPLS ONE-PIXEL PLAZZMA".  The picture in memory has 128 lines; line n
+# contains a pattern with a brightness/phase n.  Four bitplane pointers are
+# set by the copper in EVERY raster line, so each line shows any row, and 15
+# colours are reloaded in every line as well.
+file 39696 src/plasma.s | one pixel plasma
+39696 InitPlasmaTables code
+39696 # row numbers (0-127) -> colour offsets and bitplane offsets
+396b2 ; 160 bytes per row
+396be ShowPlasma code
+396f6 ; pattern -> chip screen
+39728 ; first opens line by line
+39740 # close it when the phase is right
+39750 ; freeze the colours
+3978c BuildPlasmaCopper code
+39792 # 132 lines of 20 copper instructions
+39822 ; wait line 255, replaces the last WAIT
+39846 # copy for double buffering
+3985c # rainbow of 180 colours, 4 bit per component
+398ba # 15 darker shades of it
+398c4 .colour code
+398cc .shade code
+398cc # red - 1
+398da # green - 1
+398ea # blue - 1
+3990a DrawPlasma code
+39932 SetPlasmaRows code
+39932 # reset the pointers of all the lines to the empty first row
+39966 ; amplitude of the vertical stretch
+39984 SmcPlasmaLines code | patched: number of lines - 1
+39996 NextPlasmaLine code
+39996 ; row = sum of two sines
+3999e ; vertical stretch around line 66
+399a4 SmcPlasmaZoom code | patched: sine
+399b6 ; write four bitplane pointers
+399d0 .next code
+39a08 PlasmaCopPtrs p
+39a10 PlasmaEmptyRow cop
+39a1e PlasmaPhase1 w
+39a20 PlasmaPhase2 w
+39a22 PlasmaPhase3 w
+39a24 PlasmaZoomPhase w
+39a26 PlasmaZoomSpeed w
+# Copy a vertical strip of the rainbow to each of the 15 colour columns of the
+# copper list with the blitter, starting at a different hue for every column.
+39a28 SetPlasmaColours code
+39a30 ; 132 lines x 1 word
+39a46 SmcPlasmaShade code | patched: darker version
+39a6a .column code
+39a72 ; hue offset
+39a88 ; next shade
+
+sub 39aa2 copper/plasma.s | continues in one of the generated lists
+39aa2 CopPlasma cop
+39acc PlasmaCopH cop
+39ad0 PlasmaCopL cop
+endsub 39ad6
+sub 39ad6 copper/wavepicture.s | five interleaved bitplanes
+39ad6 CopWavePicture cop
+39b1a WaveColours cop
+endsub 39ba6
+
+// ==================================================================== SHARED DATA
+file 39ba6 src/data.s | objects, main copper lists, texts and tables
+# Rotation angles and speeds (units of 1/512 turn, times 2)
+sub 39ba6 data/objects/cube.s | cube with a small cube and a pyramid on two faces
+39ba6 CubeObject sw 3
+# Corners of the cube
+39bb2 - sw 3
+39be2 - w | end of the first set
+# Corners of the small cube on the first face
+39be4 - sw 3
+39c14 - w | end of the second set
+# Corners of the pyramid on the opposite face
+39c16 - sw 3
+39c34 - w | end of the points
+# Faces: number of points, flags/bitplanes, point numbers
+39c36 - poly 1
+endsub 39cfc
+sub 39cfc copper/title.s | 5 bitplane title picture, 224x234
+39cfc CopTitle cop
+39d64 TitleColours cop
+endsub 39e20
+39e20 TitlePalette w 8
+sub 39e5e copper/main.s | permanent part of the screen: logo, bars, scroller
+39e5e CopMain cop
+39e60 BubbleSprPtrs cop | SPR0PTH value; the pointers are set by InitBubbles
+39f6a LogoTop cop | first line of the logo
+39f72 LogoBottom cop | line below the logo
+39f7a BubbleColours cop | sprite colours of the four layers, first value + 2
+39fe6 UpperBar cop
+3a01c PartCopH cop | address of the copper list of the current part
+3a020 PartCopL cop
+# Not a copper list: source of the modulos
+3a026 RippleTable sw 8 | modulo of each line of the reflection, 0 = restart
+# All the parts jump to this list at line 256
+3a064 CopLower cop
+3a0f2 ScrollerBplcon cop
+3a25a RippleModulos cop
+endsub 3a31c
+sub 3a31c data/objects/pyramid.s | pyramid of the bob, object made of ten bobs
+# Bounding boxes xmax,xmin,ymax,ymin of the two planes, for each bob buffer
+3a31c PyrBoxes w 4
+3a32c PyrBoxes2 w 4
+# Polygons: closed lists of point numbers, -1, colour, 0.  'En' = end of plane
+3a340 PyrFaces w 8
+# Corners of the pyramid
+3a39a PyrCorners sw 3
+3a3b8 - w | 'En'
+# Positions of the ten bobs
+3a3ba BobObject sw 3
+3a3f6 - w | 'En'
+endsub 3a3f8
+3a3f8 PyrPalette w 8
+3a418 - zero
+3a420 PyrAngleY w
+3a422 ObjAngleY w
+3a424 PyrAngleZ w
+3a426 ObjAngleZ w
+3a428 PyrAngleX w
+3a42a ObjAngleX w
+3a42c - zero
+3a430 PyrDistance w
+3a432 - zero
+3a434 PyrFacesPtr p
+3a438 PyrCornersPtr p
+3a43c BobX l | ten longwords
+3a464 BobY l
+3a48c BobPhases w 10 | position of each bob on BobPath: x, then y
+3a4b4 BobSpeeds w 10
+3a4dc BobSpeedOfs zero
+3a4de PyrFrame zero
+sub 3a4e0 copper/pyramids.s | 4 bitplanes
+3a4e0 CopPyramids cop
+3a4f0 PyrColours cop
+3a538 PyrBpl1 cop
+3a540 PyrBpl2 cop
+3a548 PyrBpl3 cop
+3a550 PyrBpl4 cop
+endsub 3a568
+sub 3a568 data/objects/credits.s | the four names and their colour ramps
+# Colour ramps, dark = far or turned away
+3a568 RampBlue w 17
+3a5ac RampMagenta w 17
+3a5f0 RampGreen w 17
+3a634 RampYellow w 17
+# Each object: 3 angles, 3 rotation speeds, points (x,y), outlines
+3a678 ObjVention sw 3
+3a684 - sw 8
+3a7b4 - w | end of the points
+3a7b6 - poly
+3a860 ObjLaxity sw 3
+3a86c - sw 8
+3a980 - w | end of the points
+3a982 - poly
+3aa1c ObjRwo sw 3
+3aa28 - sw 8
+3aaf0 - w | end of the points
+3aaf2 - poly
+3ab66 ObjSll sw 3
+3ab72 - sw 8
+3ac12 - w | end of the points
+3ac14 - poly
+endsub 3ac70
+sub 3ac70 data/texts/pages.s | text pages. $ff = new line, $fe = end of page
+3ac70 TextPages txt
+endsub 3af2e
+3af2e TextGlyphs w 8 | offset in TextFont of the characters from ' ' to 'Z'
+sub 3afa4 data/texts/scroller.s | bottom scroller
+3afa4 ScrollText txt
+endsub 3b63a
+3b63a ScrollCount w | pixels until the next character
+3b63c ScrollGlyphs w 8 | offset in ScrollFont, ' ' to 'Z'
+3b6b2 GreetSine w 8 | 180 degrees, amplitude 30000
+3b8b2 - zero
+3b8ee GreetGlyphs w 8 | offset in GreetFont, ' ' to 'Z'
+sub 3b964 data/texts/greetings.s | 82 lines of 20 characters
+3b964 GreetText str 20
+3bfcc - b | end of the text
+endsub 3bfce
+# Periods of 36 notes, entry 0 is unused
+3bfce PeriodTable sw 12
+3c018 ModulePtr p
+3c01c Speed w | frames per row
+3c01e TickCounter w
+3c020 SongPos b 1
+3c021 SongPosL b 1
+3c022 SongLength b 1
+3c023 SongLengthL b 1
+3c024 SongRestart b 1
+3c025 SongRestartL b 1
+3c026 RowOffset w | 0-$2f4, offset of the row in the pattern
+3c028 BreakFlag b 1
+3c029 FilterState b 1
+3c02a DmaMask w | channels to start on this row
+# State of the four channels (see n_note .. n_dmabit)
+3c02c Channel0 w 15
+3c04a Channel1 w 15
+3c068 Channel2 w 15
+3c086 Channel3 w 15
+3c0a4 SampleStarts zero | start address of the 31 samples
+# Four masks of 16x14 pixels that let more and more of a letter through.
+# Expanded in place to 4 planes by ExpandMasks.
+3c120 DissolveMasks w 14
+3c190 DissolveMasksEnd zero
+sub 3c2e0 copper/opening.s | screen opening animation
+3c2e0 CopOpening cop
+3c322 OpenDiwstrt cop | first byte = top of the display window
+3c3ee OpenBplcon cop
+3c3f2 OpenNextH cop
+3c3f6 OpenNextL cop
+endsub 3c3fc
+3c3fc FlashDone zero | set to -1 at the end of a sequence
+3c400 FlashListPtr p
+3c404 FlashLists p | flash, -1, flash, -1
+sub 3c424 copper/flash.s | the bar, quiet and in three intensities
+3c424 CopBar cop
+3c464 CopFlash1 cop
+3c4bc CopFlash2 cop
+3c53c CopFlash3 cop
+endsub 3c5e4
+sub 3c5e4 copper/rgbplasma.s | setup; two manually armed sprites hide the edges
+3c5e4 CopRgbPlasma cop
+3c636 RgbBplH cop
+3c63a RgbBplL cop
+3c646 RgbCopH cop
+3c64a RgbCopL cop
+endsub 3c650
+3c650 PlaWavePhase1 w
+3c652 PlaWavePhase2 w
+3c654 PlaPhaseRed1 w
+3c656 PlaPhaseRed2 w
+3c658 PlaPhaseGreen1 w
+3c65a PlaPhaseGreen2 w
+3c65c PlaPhaseBlue1 w
+3c65e PlaPhaseBlue2 w
+3c660 PlaSetOffset zero
+# Five sets of 16 sine speeds
+3c664 PlasmaSets sw 8
+3c704 RgbCopPtrs p | shown / hidden copper list
+# One line of bitplane data: 8 pixels COLOR01, 8 pixels COLOR00, ...
+3c70c StripePattern w 11
+sub 3c738 data/tables/rgbplasma.s | sine tables of the RGB plasma
+# Offsets into PlasmaRamp: 176 + 176 * sin, 512 entries
+3c738 PlasmaSine w 16
+# Line distortion, two waves, split into WAIT position and scroll value
+3cb38 WaveWait1 b 16
+3cc38 WaveScroll1 b 16
+3cd38 WaveWait2 b 16
+3ce38 WaveScroll2 b 16
+endsub 3cf38
+sub 3cf38 copper/vectorscroll.s | one screen displayed four times, 3 lines apart
+3cf38 CopVectorScroll cop
+3cf52 VScrollBplL1 cop
+3cf5a VScrollBplL2 cop
+3cf62 VScrollBplL3 cop
+3cf6a VScrollBplL4 cop
+endsub 3cfc8
+3cfc8 VisibleLetters zero | five letters of 12 points
+3d088 LastLetter zero | the new one is copied here
+sub 3d1a8 data/objects/vectorfont.s | vector font '@' (space), 'A'-'Z'
+# 12 points (x,z) per letter; x is negated at startup
+3d1a8 VectorFont w 2
+3d1aa VectorFontX w 12
+endsub 3d6b8
+sub 3d6b8 copper/endpart.s | 2 bitplanes of dots + 2 bitplanes of text
+3d6b8 CopEndPart cop
+3d72c EndTextColours cop
+3d766 EndBplH1 cop
+3d76a EndBplL1 cop
+3d76e EndBplH2 cop
+3d772 EndBplL2 cop
+endsub 3d794
+3d794 EndDarkPalette w 4
+3d7ac EndBrightPalette w 4
+3d7c4 EndFadeCount w
+3d7c6 EndTextPtr p
+sub 3d7ca data/texts/endpart.s | first byte of a page = lines; $ff new line, $fe end
+3d7ca EndText txt
+3dd67 - b
+endsub 3dd68
+3dd68 EndGlyphs w 8 | offset in EndFont, characters ' ' to 'z'
+3de1e RibbonColourPos w
+3de20 RibbonRainbow w 16
+3df50 EndFont bin data/gfx/endfont_640x16x1.raw
+3e450 ScrollFont bin data/gfx/scrollfont_320x256x3.raw
+45c50 TextFont bin data/gfx/textfont_320x29x4.raw
+46e70 SineTable bin data/tables/sine1024.bin | 1024 + 256 words, amplitude 32767
+47870 GreetFont bin data/gfx/greetfont_320x25x1.raw
+47c58 BobPath bin data/tables/bobpath.bin | 720 words, pyramid positions
+481f8 PictureWave bin data/tables/picturewave.bin | 256 words
+483f8 RibbonSine bin data/tables/ribbonsine.bin | 256 words + overlap
+4863a TitlePicture bin data/gfx/title_224x234x5.raw
+50632 PlasmaRows bin data/tables/plasmarows.bin | 256 words, cosine 0-127
+50832 PlasmaRowOfs zero | 256 words, PlasmaRows converted to offsets
+50a32 PlasmaPattern bin data/gfx/plasmapattern_320x128x4.raw
+55a32 Logo bin data/gfx/logo_288x78x5.raw
