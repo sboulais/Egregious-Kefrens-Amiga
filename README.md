@@ -46,10 +46,28 @@ fixed addresses and it uses the memory above itself without allocating it.
 to `$10804`, wherever AmigaDOS loaded it, and jumps to it. It accepts
 `egregious.bin` as a raw binary or with a one-hunk AmigaDOS header (32 bytes,
 skipped), so the output format chosen in the assembler should not matter.
+It also waits for the blitter of the system and sets the blitter masks to
+`$ffff`, which the demo takes for granted (see
+[Curiosities and bugs](#curiosities-and-bugs)). Without this, the original
+release and the rebuilt program both show a black screen with garbage after the
+title picture under WinUAE.
 
 `opt o-` disables the optimiser. Leave it there to get the original bytes back.
 
-### On a PC
+### On a PC, with vasm
+
+[vasm](http://sun.hasenbraten.de/vasm/) with the Motorola syntax module, from
+the directory of `egregious.s`, in this order (the loader includes
+`egregious.bin`):
+
+    vasmm68k_mot -devpac -m68000 -Fbin -o egregious.bin egregious.s
+    vasmm68k_mot -devpac -m68000 -Fhunkexe -nosym -o Egregious loader.s
+
+`-devpac` switches vasm to Devpac compatibility, which also turns off all its
+optimisations: keep it to get the original bytes. `build.sh` runs the second
+command only, so `egregious.bin` must already be there.
+
+### On a PC, with the Python tools
 
 Python 3.10 or newer, no other package needed:
 
@@ -77,6 +95,10 @@ Verified:
   original packed file and as the rebuilt `Egregious`. The pictures of the two
   are identical for more than 2,200 consecutive frames, until the first random
   element (the bubbles) appears.
+* `egregious.s`, assembled with vasm (`-devpac -Fbin`), gives the same 297,222
+  bytes, and `loader.s` the same `Egregious` as `tools/asm68k.py`.
+* The rebuilt `Egregious`, with the loader that sets the blitter masks, runs
+  correctly in WinUAE, music included.
 * A version assembled for `$10000` instead of `$10804` runs as well. 385 of 400
   sampled pictures are the same as the original's; the other 15 were taken
   during the one-pixel plasma and differ by a few stray pixels in one line. So
@@ -89,9 +111,9 @@ Verified:
   memory, its operator precedence (shifts before logic before `*` `/` before
   `+` `-`), but it is not Devpac. If GenAm rejects a line, expect a matter of
   syntax, not of contents.
-* Nothing was run on a real Amiga or in a complete emulator such as UAE.
-* The sound was not listened to. The emulator has none; the module conversion
-  is checked for structure only.
+* Nothing was run on a real Amiga.
+* The ProTracker module made by `tools/lax2mod.py` is checked for structure
+  only; it was not played.
 
 The original symbol names and comments are lost; all names here are inventions
 based on what the code does.
@@ -388,7 +410,10 @@ blot for free. Texts are printed at a random height by the interrupt.
   and paste.
 * The first vector part does not set the blitter masks (`BLTAFWM/BLTALWM`) and
   depends on the system having left `$ffff` in them. With the use of the system's
-  copper list, this ties the demo to the state Kickstart leaves behind.
+  copper list, this ties the demo to the state Kickstart leaves behind. In the
+  WinUAE setup that was tested the masks hold something else: the original
+  release fails there with a black screen and garbage after the title picture.
+  `loader.s` sets them.
 * `btst #14,DMACONR` (a byte access, so really bit 6) and `btst #6,DMACONR` occur
   in different parts. `WAITBLIT14` exists to rebuild both.
 * Vention's code can be recognised by its markers: the lists end with `$456e`

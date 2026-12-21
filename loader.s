@@ -26,7 +26,12 @@ Loader:
 	jsr	-132(a6)		; Forbid()
 	lea	$dff000,a5
 	move.w	#$7fff,$9a(a5)		; no interrupts: memory is overwritten
+	tst.w	$02(a5)			; dummy read, for old Agnus
+.blit
+	btst	#6,$02(a5)		; DMACONR bit 14 (byte access), BBUSY
+	bne.s	.blit
 	move.w	#$01a0,$96(a5)		; no bitplane, copper and sprite DMA either
+	move.l	#$ffffffff,$44(a5)	; BLTAFWM, BLTALWM
 
 	lea	Demo(pc),a0
 	cmp.l	#$3f3,(a0)		; hunk file?
